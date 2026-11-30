@@ -2,7 +2,7 @@ package livio.rssreader.backend;
 
 /** Holds item data. */
 public final class Item {
-    String name = "";
+    public String name = "";
     private boolean checked;
 
     public Item(String name, boolean checked) {

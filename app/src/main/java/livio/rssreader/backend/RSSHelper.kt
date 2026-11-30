@@ -27,7 +27,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.ObjectInputStream
-import java.util.Arrays
 import java.util.Locale
 
 /*
@@ -194,7 +193,7 @@ class RSSHelper(
     fun importCategoryNames(): List<String> {
         val categories = context.resources.getStringArray(R.array.categories_list) //localized names
         val catList = ArrayList<String>(
-            Arrays.asList(*categories).subList(0, FeedsDB.categories.size)
+            listOf(*categories).subList(0, FeedsDB.categories.size)
         )
         val udb = UserDB.getInstance(context, prefs)
         for (k in udb.userCats.indices)  //user categories
@@ -224,15 +223,15 @@ class RSSHelper(
 
         @JvmStatic
         fun getLocale(lang_code: String): Locale {
-            if (lang_code.startsWith("en")) return Locale.ENGLISH
-            else if (lang_code.startsWith("fr")) return Locale.FRENCH
-            else if (lang_code.startsWith("it")) return Locale.ITALIAN
-            else if (lang_code.startsWith("de")) return Locale.GERMAN
+            return if (lang_code.startsWith("en")) Locale.ENGLISH
+            else if (lang_code.startsWith("fr")) Locale.FRENCH
+            else if (lang_code.startsWith("it")) Locale.ITALIAN
+            else if (lang_code.startsWith("de")) Locale.GERMAN
             else { //other languages, e.g. spanish
                 val split = lang_code.indexOf('-')
                 if (split != -1) { // split language country
-                    return Locale(lang_code.substring(0, split), lang_code.substring(split + 1))
-                } else return Locale(lang_code)
+                    Locale(lang_code.substring(0, split), lang_code.substring(split + 1))
+                } else Locale(lang_code)
             }
         }
 

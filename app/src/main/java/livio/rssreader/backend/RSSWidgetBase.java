@@ -89,8 +89,7 @@ abstract public class RSSWidgetBase extends AppWidgetProvider {//widget-theme
             String feed_id = prefs.getString(RSSReader.PREF_FEED_ID, null);//lang
             if (feed_id == null) {
                 String pref_lang = prefs.getString(PREF_FEEDS_LANGUAGE, context.getString(R.string.default_feed_language_code));
-                FeedsDB feedsDB = FeedsDB.getInstance();
-                feed_id = feedsDB.getDefaultFeedId(pref_lang);//lang
+                feed_id = FeedsDB.getDefaultFeedId(pref_lang);//lang
             }
 
             UserDB ft = UserDB.getInstance(context, prefs);
@@ -125,7 +124,7 @@ abstract public class RSSWidgetBase extends AppWidgetProvider {//widget-theme
     private RemoteViews updateView(@NonNull Context context, String description) {
         Log.d(tag,"updateView");
         RemoteViews updateViews = new RemoteViews(BuildConfig.APPLICATION_ID, getLayout());//widget-theme
-        updateViews.setTextViewText(R.id.message, Html.fromHtml(description));
+        updateViews.setTextViewText(R.id.message, Html.fromHtml(description, Html.FROM_HTML_MODE_LEGACY));
 // When user clicks on widget, launch main activity
         updateViews.setOnClickPendingIntent(R.id.widget,
                 PendingIntent.getActivity(context, 0, new Intent(context, RSSReader.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
@@ -133,12 +132,11 @@ abstract public class RSSWidgetBase extends AppWidgetProvider {//widget-theme
     }
 
     private String getItemfromfile(@NonNull Context context) {
-        FeedsDB feedsDB = FeedsDB.getInstance();
         SharedPreferences prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
         String feed_id = prefs.getString(RSSReader.PREF_FEED_ID, null);//lang
         if (feed_id == null) {
             String pref_lang = prefs.getString(PREF_FEEDS_LANGUAGE, context.getString(R.string.default_feed_language_code));
-            feed_id = feedsDB.getDefaultFeedId(pref_lang);//lang
+            feed_id = FeedsDB.getDefaultFeedId(pref_lang);//lang
         }
         File feedFile = new File(context.getCacheDir(), feed_id.concat(".cache"));
 

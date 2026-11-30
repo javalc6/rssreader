@@ -31,10 +31,8 @@ import android.os.StrictMode;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
-import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.json.JSONException;
@@ -325,25 +323,21 @@ public final class FileManager {
             }
 
             if (intentList.size() > 1) {//must be greater than 1, to be sure there are real intents (not only the local backup)
-                ArrayAdapter<IconItem> adapter = new IconArrayAdapter(mActivity, R.layout.icon_listitem, intentList);
-
-                new MaterialAlertDialogBuilder(mActivity)//'this' has replaced getSupportActionBar().getThemedContext() to avoid theme issues
-                        .setTitle(backupMode ? R.string.backup : R.string.export_label)
-                        .setAdapter(adapter, (dialog, item) -> {
-//                            Log.d(tag, "pos:"+item);
-                            Intent intent = intentList.get(item).intent;
-                            if (intent == null) // local backup
-                                do_local_save(extended_filename, simple_filename);
-                            else {
-                                try {// workaround to avoid exception: android.os.NetworkOnMainThreadException (issue detected with Onedrive cloud)
-                                    StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder().permitNetwork().build()); // DO NOT REMOVE TO AVOID ANR IN ICS AND LATER DEVICES
-                                } catch(NoClassDefFoundError e) {
-                                    //ignore - cannot set thread policy
-                                }
-                                mActivity.startActivity(intent);//remote backup
-                            }
-                        })
-                        .show();
+                String title = mActivity.getString(backupMode ? R.string.backup : R.string.export_label);
+                IconListDialog dialog = new IconListDialog(mActivity, title, intentList, position -> {
+                    Intent intent = intentList.get(position).intent;
+                    if (intent == null) // local backup
+                        do_local_save(extended_filename, simple_filename);
+                    else {
+                        try {// workaround to avoid exception: android.os.NetworkOnMainThreadException (issue detected with Onedrive cloud)
+                            StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder().permitNetwork().build()); // DO NOT REMOVE TO AVOID ANR IN ICS AND LATER DEVICES
+                        } catch(NoClassDefFoundError e) {
+                            //ignore - cannot set thread policy
+                        }
+                        mActivity.startActivity(intent);//remote backup
+                    }
+                });
+                dialog.show();
             } else {//local backup
                 do_local_save(extended_filename, simple_filename);
             }

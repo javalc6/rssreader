@@ -29,7 +29,7 @@
                 <data android:scheme="https" android:mimeType="application/atom+xml" />
             </intent-filter>
         </activity>
-        <activity android:name=".PreferencesFragXML"
+        <activity android:name=".Settings"
             android:exported="false"
             android:label="@string/set_preferences">
             <intent-filter>
