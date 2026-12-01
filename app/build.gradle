@@ -17,8 +17,8 @@ android {
         applicationId "livio.rssreader"
         minSdkVersion 24
         targetSdkVersion 37
-        versionCode 140
-        versionName "1.4"
+        versionCode 141
+        versionName "1.4.1"
     }
 
     compileOptions {

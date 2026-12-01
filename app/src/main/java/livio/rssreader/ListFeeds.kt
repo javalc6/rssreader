@@ -459,11 +459,11 @@ class ListFeeds : BaseActivity() {
     }
 }
 
-/**
- * Dialog Compose di scelta della categoria di destinazione (sostituisce MaterialAlertDialogBuilder
- * + setSingleChoiceItems). La selezione di una voce invoca [onCategorySelected];
- * "Annulla" o il tocco esterno invocano [onDismissRequest].
- */
+
+
+
+
+
 @Composable
 fun CategorySelectionDialog(
     title: String,
