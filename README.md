@@ -32,8 +32,8 @@ This application requires the following permissions: \
 
 Requirements
 ============
-Software: Android M (API Level 23) or later.\
-Hardware: this application is 100% Java, so it can run on any hardware or emulated platform that hosts the software described in previous statement.
+Software: Android N (API Level 24) or later.\
+Hardware: this application is 100% Java+Kotlin, so it can run on any hardware or emulated platform that hosts the software described in previous statement.
 
 
 Attribution
