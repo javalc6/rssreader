@@ -47,12 +47,14 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import com.google.android.material.snackbar.Snackbar
 import livio.rssreader.backend.FeedsDB
@@ -163,6 +165,10 @@ class SelectCategory : BaseActivity() {
                     )
                 }
             }
+            if (!isDarkTheme) {//ensure the legibility of the navigation bar's system symbols in light mode when system theme is dark
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightNavigationBars = true
+            }
         }
     }
 
@@ -268,6 +274,9 @@ fun rememberAssetBitmap(assetPath: String?): ImageBitmap? {
                 context.assets.open("images/$assetPath").use { inputStream ->
                     BitmapFactory.decodeStream(inputStream)?.asImageBitmap()
                 }
+			} catch (_: OutOfMemoryError) {//out of memory guard
+				System.gc()
+                null
             } catch (e: Exception) {
                 null
             }
@@ -355,7 +364,7 @@ fun SelectCategoryTopAppBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = colorResource(R.color.top_app_bar),
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary
@@ -440,7 +449,7 @@ fun SelectCategoryScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddCategoryClick,
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = colorResource(R.color.top_app_bar),
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(

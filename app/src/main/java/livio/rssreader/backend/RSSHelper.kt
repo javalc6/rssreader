@@ -101,6 +101,10 @@ class RSSHelper(
         }
         return try {
             ObjectInputStream(FileInputStream(feedFile)).use { it.readObject() as RSSFeed? }
+		} catch (_: OutOfMemoryError) {//out of memory guard
+			System.gc()
+			Log.e(TAG, "OutOfMemoryError processing auto-recovery file")
+            null
         } catch (e: IOException) {
             Log.e(TAG, "Error loading cache", e)
             null

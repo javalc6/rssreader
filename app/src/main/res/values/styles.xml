@@ -15,13 +15,6 @@
         <item name="android:statusBarColor">@color/primarydark</item>
     </style>
 
-    <style name="MyDialogTheme" parent="@style/Theme.Material3Expressive.DayNight.Dialog.Alert">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primarydark</item>
-        <item name="colorAccent">@color/primary</item>
-        <item name="dialogCornerRadius">@dimen/dialogCornerRadius</item>
-    </style>
-
     <style name="MyDialogTheme.Light" parent="@style/Theme.Material3Expressive.Light.Dialog.Alert">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primarydark</item>
@@ -46,32 +39,6 @@
         <item name="android:background">@color/primary</item>
     </style>
 
-    <style name="PrimaryTextAppearance" parent="TextAppearance.AppCompat.Medium">
-        <item name="android:textColor">?android:textColorPrimary</item>
-    </style>
-
     <!--zzexpand, light theme for API levels greater than BAKLAVA -->
-    <style name="ThemeOverlay.App.MaterialAlertDialog" parent="ThemeOverlay.Material3Expressive.MaterialAlertDialog">
-        <item name="colorOnSurface">@color/primarydark</item>
-        <item name="alertDialogStyle">@style/MaterialAlertDialog.App</item>
-        <item name="materialAlertDialogBodyTextStyle">@style/App.Dialog.Body</item>
-        <item name="android:checkedTextViewStyle">@style/App.Dialog.List</item>
-    </style>
-    <style name="MaterialAlertDialog.App" parent="MaterialAlertDialog.MaterialComponents">
-        <item name="shapeAppearance">@style/ShapeAppearance.App.MediumComponent</item>
-    </style>
-    <style name="ShapeAppearance.App.MediumComponent" parent="ShapeAppearance.MaterialComponents.MediumComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/dialogCornerRadius</item>
-    </style>
-    <style name="App.Dialog.Body" parent="@style/MaterialAlertDialog.MaterialComponents.Body.Text">
-        <item name="android:textColor">@color/gray80</item>
-    </style>
-    <style name="App.Dialog.List" parent="@style/Widget.MaterialComponents.CheckedTextView">
-        <item name="android:textColor">@color/gray80</item>
-    </style>
-    <style name="Widget.App.PopupMenu" parent="Widget.AppCompat.PopupMenu">
-        <item name="android:popupBackground">?attr/colorSurface</item>
-    </style>
 
 </resources>

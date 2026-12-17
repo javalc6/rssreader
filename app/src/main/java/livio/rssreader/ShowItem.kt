@@ -12,6 +12,7 @@ import android.text.Html
 import android.util.Log
 import android.view.KeyEvent
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -28,7 +29,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,12 +44,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.launch
 import livio.rssreader.backend.RSSFeed
@@ -198,8 +200,15 @@ class ShowItem : BaseActivity(), OnAudioFocusChangeListener {
                         currentPositionState.value = page
                         stopTTS()
                     },
-                    registerNavigateCallback = { callback -> navigateToPageCallback = callback }
+                    registerNavigateCallback = { callback -> navigateToPageCallback = callback },
+                    onRenderProcessGone = {
+                        finish() //safe exit
+                    }
                 )
+            }
+            if (!isDarkTheme) {//ensure the legibility of the navigation bar's system symbols in light mode when system theme is dark
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightNavigationBars = true
             }
         }
     }
@@ -212,7 +221,7 @@ class ShowItem : BaseActivity(), OnAudioFocusChangeListener {
 
     private fun getItemHtml(position: Int): String {
         val rssitem = feed?.getItem(itemCount - 1 - position) ?: return getString(R.string.msg_error)
-        val sb = StringBuilder(rssitem.getPubDate(this))
+        val sb = StringBuilder(rssitem.getPubDate())
         val link = rssitem.link
         if (link.isNotEmpty()) {
             sb.append(" <a href=\"").append(rssitem.link).append("\">")
@@ -449,7 +458,7 @@ fun ShowItemTopAppBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = colorResource(R.color.top_app_bar),
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary
@@ -464,7 +473,8 @@ fun ItemWebView(
     backgroundColorInt: Int,
     htmlStyle: String?,
     onOverrideUrlLoading: (String) -> Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRenderProcessGone: (() -> Unit)
 ) {
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
         Box(
@@ -481,16 +491,17 @@ fun ItemWebView(
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
+					settings.allowContentAccess = true //required by Android 18
                     settings.databaseEnabled = false
                     setBackgroundColor(backgroundColorInt)
                     setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null) //flicker-free
                     webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView?, url: String): Boolean {
+                        override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                             return onOverrideUrlLoading(url)
                         }
 
                         override fun shouldOverrideUrlLoading(
-                            view: WebView?,
+                            view: WebView,
                             request: WebResourceRequest
                         ): Boolean {
                             return onOverrideUrlLoading(request.url.toString())
@@ -514,6 +525,16 @@ fun ItemWebView(
                                 )
                             }
                         }
+
+                        override fun onRenderProcessGone(
+                            view: WebView,
+                            detail: RenderProcessGoneDetail?
+                        ): Boolean {
+                            val didCrash = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && (detail?.didCrash() == true)
+                            Log.e("ShowItem", "onRenderProcessGone: renderer process gone (didCrash: $didCrash)")
+                            onRenderProcessGone()
+                            return true
+                        }
                     }
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -529,6 +550,17 @@ fun ItemWebView(
                     "utf-8",
                     null
                 )
+            },
+            onRelease = { wv ->
+                try {
+                    wv.webChromeClient = null
+                    wv.stopLoading()
+                    (wv.parent as? ViewGroup)?.removeView(wv)
+                    wv.removeAllViews()
+                    wv.destroy()
+                } catch (t: Throwable) {
+                    Log.w("ShowItem", "Error destroying WebView on release", t)
+                }
             },
             modifier = modifier
         )
@@ -550,6 +582,7 @@ fun ShowItemScreen(
     onPlayClick: () -> Unit,
     onShareClick: () -> Unit,
     onOverrideUrlLoading: (String) -> Boolean,
+    onRenderProcessGone: (() -> Unit),
     onPageChanged: (Int) -> Unit = {},
     registerNavigateCallback: ((Int) -> Unit) -> Unit = {}
 ) {
@@ -640,6 +673,7 @@ fun ShowItemScreen(
                         backgroundColorInt = backgroundColorInt,
                         htmlStyle = htmlStyle,
                         onOverrideUrlLoading = onOverrideUrlLoading,
+                        onRenderProcessGone = onRenderProcessGone,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -700,6 +734,7 @@ fun ShowItemScreenPreviewLight() {
             onNextClick = {},
             onPlayClick = {},
             onShareClick = {},
+            onRenderProcessGone = {},
             onOverrideUrlLoading = { false }
         )
     }
@@ -725,6 +760,7 @@ fun ShowItemScreenPreviewDark() {
             onNextClick = {},
             onPlayClick = {},
             onShareClick = {},
+            onRenderProcessGone = {},
             onOverrideUrlLoading = { false }
         )
     }

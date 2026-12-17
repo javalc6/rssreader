@@ -20,8 +20,6 @@ import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.NetworkInfo;
-import android.os.Message;
 import android.util.Log;
 import android.webkit.URLUtil;
 

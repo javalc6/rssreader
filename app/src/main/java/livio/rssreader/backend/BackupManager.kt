@@ -233,7 +233,10 @@ class BackupManager(
                 if (recoveryFile.delete()) {
                     Log.d(TAG, "Auto-recovery file processed and deleted.")
                 }
-            } catch (e: Exception) {
+			} catch (_: OutOfMemoryError) {//out of memory guard
+				System.gc()
+                Log.e(TAG, "OutOfMemoryError processing auto-recovery file")
+			} catch (e: Exception) {
                 Log.e(TAG, "Error processing auto-recovery file: $e")
             }
         }

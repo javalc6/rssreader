@@ -18,7 +18,7 @@ import tools.ColorBase
 
 val PrimaryIndigo = Color(0xFF3F51B5)
 val PrimaryDarkLight = Color(0xFF303F9F)
-val PrimaryDarkTheme = Color(0xFF9FA8DA)
+val PrimaryDarkTheme = Color(0xFF00DAC6)
 val Gray80 = Color(0xFF333333)
 
 private val LightColorScheme = lightColorScheme(
@@ -34,11 +34,11 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryIndigo, // Action bar and FAB keep #3F51B5
+    primary = PrimaryDarkTheme,
     onPrimary = Color.White,
     primaryContainer = PrimaryDarkLight,
     onPrimaryContainer = Color.White,
-    tertiary = PrimaryDarkTheme, // Readable light indigo for preference category headers
+    tertiary = PrimaryDarkTheme,
     background = Color(0xFF121212),
     onBackground = Color.White,
     surface = Color(0xFF1E1E1E),

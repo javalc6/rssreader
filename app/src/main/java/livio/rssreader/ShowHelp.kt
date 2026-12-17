@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -30,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,12 +51,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import livio.rssreader.ui.theme.RSSReaderTheme
 import kotlinx.coroutines.launch
@@ -142,6 +144,9 @@ class ShowHelp : BaseActivity() {
                     onBackClick = { finish() },
                     onAboutClick = { showAboutDialog.value = true },
                     onOverrideUrlLoading = { url -> overrideUrlLoading(url) },
+                    onRenderProcessGone = {
+                        finish()//safe exit
+                    },
                     onPageChanged = { page -> currentPositionState.value = page },
                     registerNavigateCallback = { callback -> navigateToPageCallback = callback }
                 )
@@ -154,6 +159,10 @@ class ShowHelp : BaseActivity() {
                         onDismissRequest = { showAboutDialog.value = false },
                     )
                 }
+            }
+            if (!isDarkTheme) {//ensure the legibility of the navigation bar's system symbols in light mode when system theme is dark
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightNavigationBars = true
             }
         }
     }
@@ -278,7 +287,7 @@ class ShowHelp : BaseActivity() {
     }
 
     companion object {
-        private const val tag = "ShowHelp"
+        const val tag = "ShowHelp"
         private const val BASE_DIRECTORY_HELP = "help/"
 
         const val HELP_SCHEME: String = "help:"
@@ -320,7 +329,7 @@ fun ShowHelpTopAppBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = colorResource(R.color.top_app_bar),
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary
@@ -333,7 +342,8 @@ fun HelpWebView(
     htmlContent: String,
     dark: Boolean,
     onOverrideUrlLoading: (String) -> Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRenderProcessGone: () -> Unit = {}
 ) {
     val htmlDocument = remember(htmlContent, dark) {
         val darkStyle = if (dark) {
@@ -357,15 +367,25 @@ fun HelpWebView(
             WebView(ctx).apply {
                 setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null) //flicker-free
                 webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(view: WebView?, url: String): Boolean {
+                    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                         return onOverrideUrlLoading(url)
                     }
 
                     override fun shouldOverrideUrlLoading(
-                        view: WebView?,
+                        view: WebView,
                         request: WebResourceRequest
                     ): Boolean {
                         return onOverrideUrlLoading(request.url.toString())
+                    }
+
+                    override fun onRenderProcessGone(
+                        view: WebView,
+                        detail: RenderProcessGoneDetail
+                    ): Boolean {
+                        val didCrash = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && detail.didCrash()
+                        Log.e(ShowHelp.tag, "onRenderProcessGone: renderer process gone (didCrash: $didCrash)")
+                        onRenderProcessGone()
+                        return true
                     }
                 }
                 layoutParams = ViewGroup.LayoutParams(
@@ -378,7 +398,15 @@ fun HelpWebView(
             wv.loadDataWithBaseURL("file:///android_asset/", htmlDocument, "text/html", "utf-8", null)
         },
         onRelease = { wv ->
-            wv.stopLoading()
+            try {
+                wv.webChromeClient = null
+                wv.stopLoading()
+                (wv.parent as? ViewGroup)?.removeView(wv)
+                wv.removeAllViews()
+                wv.destroy()
+            } catch (t: Throwable) {
+                Log.w(ShowHelp.tag, "Error destroying WebView on release", t)
+            }
         },
         modifier = modifier
     )
@@ -460,6 +488,7 @@ fun ShowHelpScreen(
     onBackClick: () -> Unit,
     onAboutClick: () -> Unit,
     onOverrideUrlLoading: (String) -> Boolean,
+    onRenderProcessGone: () -> Unit = onBackClick,
     onPageChanged: (Int) -> Unit = {},
     registerNavigateCallback: ((Int) -> Unit) -> Unit = {}
 ) {
@@ -506,6 +535,7 @@ fun ShowHelpScreen(
                         htmlContent = helpContent[page],
                         dark = isDark,
                         onOverrideUrlLoading = onOverrideUrlLoading,
+                        onRenderProcessGone = onRenderProcessGone,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

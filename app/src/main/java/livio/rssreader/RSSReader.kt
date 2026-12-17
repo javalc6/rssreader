@@ -36,7 +36,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import com.google.android.material.snackbar.Snackbar
 import livio.rssreader.backend.BackupHintDialog
@@ -174,7 +175,6 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
                     themeColors = themeColorsState.value,
                     isRefreshing = isRefreshingState.value,
                     isSpeaking = isSpeakingState.value,
-                    topAppBarColor = topAppBarColorState.value,
                     onRefresh = { refresh(true) },
                     onCardClick = { pos -> onCardItemClick(pos) },
                     onFabClick = {
@@ -245,6 +245,10 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
                         onDismissRequest = { showBackupHintDialogState.value = false }
                     )
                 }
+            }
+            if (!isDarkTheme) {//ensure the legibility of the navigation bar's system symbols in light mode when system theme is dark
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightNavigationBars = true
             }
         }
     }
@@ -335,7 +339,7 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
             val feed = helper.readCachedFeed(feedId)
             if (feed != null) {
                 runOnUiThread {
-                    if (!isFinishing) {
+                    if (!isFinishing && !isDestroyed) {
                         renderFeed(feed)
                         latest_feed_id = feedId
                     }
@@ -619,7 +623,6 @@ fun RSSReaderTopAppBar(
     onRestoreClick: () -> Unit,
     onHelpClick: () -> Unit,
     onExitClick: () -> Unit,
-    topAppBarColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -751,7 +754,7 @@ fun RSSReaderTopAppBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = topAppBarColor ?: MaterialTheme.colorScheme.primary,
+            containerColor = colorResource(R.color.top_app_bar),
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary
@@ -817,7 +820,6 @@ fun RSSReaderScreen(
     themeColors: IntArray,
     isRefreshing: Boolean,
     isSpeaking: Boolean,
-    topAppBarColor: Color? = null,
     onRefresh: () -> Unit,
     onCardClick: (Int) -> Unit,
     onFabClick: () -> Unit,
@@ -846,14 +848,13 @@ fun RSSReaderScreen(
                 onBackupClick = onBackupClick,
                 onRestoreClick = onRestoreClick,
                 onHelpClick = onHelpClick,
-                onExitClick = onExitClick,
-                topAppBarColor = topAppBarColor
+                onExitClick = onExitClick
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onFabClick,
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = colorResource(R.color.top_app_bar),
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(

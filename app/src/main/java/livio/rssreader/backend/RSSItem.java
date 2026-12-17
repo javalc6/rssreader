@@ -18,7 +18,10 @@ import android.content.Context;
 import android.text.Html;
 
 import java.io.Serializable;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.Date;
 import java.util.Locale;
 
@@ -90,15 +93,11 @@ public final class RSSItem implements Serializable, Comparable<RSSItem> {
 	}
 
 
-    private static final SimpleDateFormat dateformat24 = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
-    private static final SimpleDateFormat dateformat12 = new SimpleDateFormat("yyyy-MM-dd h:mm a", Locale.US);//time
-
-	public String getPubDate(Context context)	{
-        boolean use24Hour = android.text.format.DateFormat.is24HourFormat(context);//time
-        SimpleDateFormat dateformat = use24Hour ? dateformat24 : dateformat12;//time
-		if (_pubdate == null)
-			return dateformat.format(new Date());
-		else return dateformat.format(_pubdate);
+	public String getPubDate()	{
+        final ZoneId zoneId = ZoneId.systemDefault();
+        final Locale locale = Locale.getDefault();
+        DateTimeFormatter dtf = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(locale).withZone(zoneId);
+        return dtf.format(_pubdate == null ? Instant.now() : Instant.ofEpochMilli(_pubdate.getTime()));
 	}
 
     private final static String nice_time_simple = "%1$d %2$s %3$s";
@@ -113,7 +112,7 @@ public final class RSSItem implements Serializable, Comparable<RSSItem> {
 */
         long feed_age = (new Date().getTime() - _pubdate.getTime()) / 1000; //time difference in seconds
         if (feed_age < -60)
-            return getPubDate(context);
+            return getPubDate();
         else if (feed_age < 60)
             return context.getString(R.string.now);
         else if (feed_age < 120) // < 2 minutes
@@ -132,7 +131,7 @@ public final class RSSItem implements Serializable, Comparable<RSSItem> {
                 else
                     return String.format(nice_time_hh_mm, feed_age / 3600, context.getString(R.string.hours), (feed_age % 3600) / 60, context.getString(R.string.minutes), context.getString(R.string.ago));
             }
-        } else return getPubDate(context);
+        } else return getPubDate();
     }
 
     @NonNull

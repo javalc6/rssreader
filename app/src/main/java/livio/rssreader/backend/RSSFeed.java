@@ -27,11 +27,14 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.nio.charset.UnsupportedCharsetException;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.PriorityQueue;
-import java.util.TimeZone;
 import java.util.Vector;
 
 import android.content.Context;
@@ -57,7 +60,7 @@ public final class RSSFeed implements Serializable {
 
     private long time; // new field
     private final List<RSSItem> _itemlist;
-    private final static String tagz = "RSSFeed";
+    private final static String TAG = "RSSFeed";
 
     private RSSFeed(String feed_id) {//do not use constructor from other classes, instead please use getInstance()
         _itemlist = new Vector<>(0);
@@ -116,11 +119,10 @@ public final class RSSFeed implements Serializable {
     }
 
     public String getPubDate()	{
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
-        sdf.setTimeZone(TimeZone.getDefault());
-        if (_pubdate == null)
-            return sdf.format(new Date());
-        else return sdf.format(_pubdate);
+        final ZoneId zoneId = ZoneId.systemDefault();
+        final Locale locale = Locale.getDefault();
+        DateTimeFormatter dtf = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(locale).withZone(zoneId);
+        return dtf.format(_pubdate == null ? Instant.now() : Instant.ofEpochMilli(_pubdate.getTime()));
     }
 
     public String getETag() {
@@ -185,7 +187,7 @@ public final class RSSFeed implements Serializable {
         time = System.currentTimeMillis();
         RSSItem item = null;
         int rssstate = 0; // 0: init, 1: rss found, 2: channel found
-        if (debug) Log.d(tagz, "doProcessStream, encoding="+encoding);
+        if (debug) Log.d(TAG, "doProcessStream, encoding="+encoding);
         int state = 0; // idle
         int deepness = 0;
         String st;
@@ -209,7 +211,7 @@ public final class RSSFeed implements Serializable {
                                 stream.close(); //close stream before re-opening it
                                 stream = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(body), encoding));//re-open stream with proper encoding, beware of loops!!
                                 if (debug)
-                                    Log.d(tagz, "encoding: " + encoding);
+                                    Log.d(TAG, "encoding: " + encoding);
                                 continue;
                             }
                         }
@@ -239,7 +241,7 @@ public final class RSSFeed implements Serializable {
                                     String tempnewfeedurl = st.substring(start + 1, stop);
                                     if (!feed_url.equals(tempnewfeedurl)) {//check that it is not auto-referencing!!!
                                         newfeedurl = tempnewfeedurl;
-                                        Log.i(tagz, "autodiscovery feed url: " + newfeedurl);
+                                        Log.i(TAG, "autodiscovery feed url: " + newfeedurl);
                                     }
                                 }
 
@@ -247,7 +249,7 @@ public final class RSSFeed implements Serializable {
                         }
                         continue;
                     }
-                    if (debug) Log.d(tagz, "rssstate = " + rssstate);
+                    if (debug) Log.d(TAG, "rssstate = " + rssstate);
                     if (st.indexOf(">", xml) == -1) continue;
                 }
 
@@ -262,11 +264,11 @@ public final class RSSFeed implements Serializable {
                                     if (st.charAt(i + 1) == '/') { // warning: missing check on bound
                                         i++;
                                         state = 2; // end tag
-                                        if (debug) Log.d(tagz, "state = " + state);
+                                        if (debug) Log.d(TAG, "state = " + state);
                                         deepness--;
                                     } else {
                                         state = 1; // start tag (or standalone tag)
-                                        if (debug) Log.d(tagz, "state = " + state);
+                                        if (debug) Log.d(TAG, "state = " + state);
                                         tagging = true;
                                         tag.setLength(0);
                                         deepness++;
@@ -282,10 +284,10 @@ public final class RSSFeed implements Serializable {
                                             if (deepness == 0)
                                                 state = 0; // idle
                                             else state = 3; // read content
-                                            if (debug) Log.d(tagz, "state = " + state);
+                                            if (debug) Log.d(TAG, "state = " + state);
                                             String stag = tag.toString().toLowerCase();
                                             if ((rssstate == 3) && stag.equals("link")) {
-                                                if (debug) Log.d(tagz, "parsing " + stag);
+                                                if (debug) Log.d(TAG, "parsing " + stag);
                                                 int pos, start, stop;
                                                 if (((pos = st.indexOf("<link")) != -1) && ((pos = st.indexOf("alternate", pos)) != -1) &&
                                                         ((pos = st.indexOf("href", pos)) != -1)) {
@@ -300,16 +302,16 @@ public final class RSSFeed implements Serializable {
                                             }
                                         } else {
                                             state = 3; // read content
-                                            if (debug) Log.d(tagz, "state = " + state);
+                                            if (debug) Log.d(TAG, "state = " + state);
                                             content.setLength(0); // content is the final buffer final
                                             econtent.setLength(0); // econtent is temporary buffer to handle not CDATA content
                                             String stag = tag.toString().toLowerCase();
                                             if (stag.equals("channel")) {
                                                 rssstate = 2; // channel found
-                                                if (debug) Log.d(tagz, "rssstate = " + rssstate);
+                                                if (debug) Log.d(TAG, "rssstate = " + rssstate);
                                             } else if ((rssstate > 1) && (stag.equals("item") || stag.equals("entry"))) {
                                                 rssstate = 3; // item found
-                                                if (debug) Log.d(tagz, "rssstate = " + rssstate);
+                                                if (debug) Log.d(TAG, "rssstate = " + rssstate);
                                                 if (item != null) {
                                                     result.add(item);
                                                 }
@@ -337,11 +339,11 @@ public final class RSSFeed implements Serializable {
                                 if (deepness == 0)
                                     state = 0; // idle
                                 else state = 3; // read content
-                                if (debug) Log.d(tagz, "state = " + state);
+                                if (debug) Log.d(TAG, "state = " + state);
                                 String stag = tag.toString().toLowerCase(); // note: equals() does not work on StringBuffer as you may expect!
-                                if (debug) Log.d(tagz, "stag = " + stag);
+                                if (debug) Log.d(TAG, "stag = " + stag);
                                 if (rssstate == 2) {
-                                    if (debug) Log.d(tagz, "parsing " + stag);
+                                    if (debug) Log.d(TAG, "parsing " + stag);
                                     switch (stag) {
                                         case "title":
 //                                    setTitle(content.toString()); don't use title sent by server, as it is unreliable
@@ -405,7 +407,7 @@ public final class RSSFeed implements Serializable {
                                         i++;
                                         state = 2; // end tag
 
-                                        if (debug) Log.d(tagz, "state = " + state);
+                                        if (debug) Log.d(TAG, "state = " + state);
                                         content.append(Entities.XML.unescape(econtent)); // put temporary buffer in final one
 
                                         econtent.setLength(0); // clear temp buffer
@@ -416,7 +418,7 @@ public final class RSSFeed implements Serializable {
 //special (eg: <![CDATA[), not a tag!
                                         if (st.substring(i).startsWith("<![CDATA[")) {
                                             state = 4; // CDATA, look for end "]]>"
-                                            if (debug) Log.d(tagz, "state = " + state);
+                                            if (debug) Log.d(TAG, "state = " + state);
                                             content.append(Entities.XML.unescape(econtent)); // put temporary buffer in final one
                                             econtent.setLength(0); // clear temp buffer
                                             i += 8; // skip CDATA
@@ -425,7 +427,7 @@ public final class RSSFeed implements Serializable {
                                     default:
                                         state = 1; // start tag (or standalone tag)
 
-                                        if (debug) Log.d(tagz, "state = " + state);
+                                        if (debug) Log.d(TAG, "state = " + state);
                                         tagging = true;
                                         tag.setLength(0);
                                         deepness++;
@@ -440,31 +442,31 @@ public final class RSSFeed implements Serializable {
                                 } else {
                                     content.append(st.substring(i, eta));
                                     state = 3; // read content
-                                    if (debug) Log.d(tagz, "state = " + state);
+                                    if (debug) Log.d(TAG, "state = " + state);
                                     i = eta + 2;
                                 }
                                 break;
                             default:
-                                Log.w(tagz, "Invalid state");
+                                Log.w(TAG, "Invalid state");
                                 break;
                         }
                     }
                 }
                 if (state == 2)
-                    Log.w(tagz, "Error: parsing error, state: " + state);
+                    Log.w(TAG, "Error: parsing error, state: " + state);
 //---end---
             }
             if (state == 1)
-                Log.w(tagz, "Error: parsing error, state: " + state);
+                Log.w(TAG, "Error: parsing error, state: " + state);
             double delta = (System.nanoTime() - timer) / 1000000.0;
-            Log.i(tagz, "feed parser time: " + delta + " ms");
+            Log.i(TAG, "feed parser time: " + delta + " ms");
             if ((rssstate == 2) || (rssstate == 3)) {
                 if (item != null)
                     result.add(item);
                 _itemlist.clear();
                 while ((!result.isEmpty()) && (_itemlist.size() < max_titles))
                     _itemlist.add(result.poll());
-                if (debug) Log.d(tagz, "number of parsed items: " + _itemlist.size());
+                if (debug) Log.d(TAG, "number of parsed items: " + _itemlist.size());
                 return new RSSFeedResult(_itemlist.size());
             } else if (newfeedurl != null)
                 return new RSSFeedResult(zRedirectFeed, newfeedurl);

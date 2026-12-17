@@ -6,11 +6,4 @@
         <item name="colorAccent">@color/primarydarkmode</item>
     </style>
 
-    <style name="MyDialogTheme" parent="@style/Theme.Material3Expressive.DayNight.Dialog.Alert">
-        <item name="colorPrimary">@color/primarydarkmode</item>
-        <item name="colorPrimaryVariant">@color/primarydarkmode</item>
-        <item name="colorAccent">@color/primarydarkmode</item>
-        <item name="android:colorBackground">@color/gray75</item>
-        <item name="dialogCornerRadius">@dimen/dialogCornerRadius</item>
-    </style>
 </resources>

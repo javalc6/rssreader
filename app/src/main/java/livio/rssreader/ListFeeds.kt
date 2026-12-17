@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,12 +44,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import com.google.android.material.snackbar.Snackbar
 import livio.rssreader.backend.FeedsDB
@@ -200,6 +200,10 @@ class ListFeeds : BaseActivity() {
                         onDismissRequest = { moveDialogCategoriesState.value = null }
                     )
                 }
+            }
+            if (!isDarkTheme) {//ensure the legibility of the navigation bar's system symbols in light mode when system theme is dark
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightNavigationBars = true
             }
         }
 
@@ -378,14 +382,15 @@ class ListFeeds : BaseActivity() {
             return true
         } catch (e: IOException) {
             Log.e(tag, e.toString())
-            return false
         } catch (e: ParserConfigurationException) {
             Log.e(tag, e.toString())
-            return false
         } catch (e: SAXException) {
             Log.e(tag, e.toString())
-            return false
+		} catch (_: OutOfMemoryError) {//out of memory guard
+            Log.e(tag, "OutOfMemoryError")
+			System.gc()
         }
+        return false
     }
 
     fun encodeFile(os: OutputStream): Boolean {
@@ -573,7 +578,7 @@ fun ListFeedsTopAppBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
+            containerColor = colorResource(R.color.top_app_bar),
             titleContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
             actionIconContentColor = MaterialTheme.colorScheme.onPrimary
@@ -655,7 +660,7 @@ fun ListFeedsScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddFeedClick,
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = colorResource(R.color.top_app_bar),
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(

@@ -22,7 +22,6 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
-import java.util.List;
 import java.util.Locale;
 
 import livio.rssreader.RSSReader;
