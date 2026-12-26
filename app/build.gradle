@@ -17,8 +17,8 @@ android {
         applicationId "livio.rssreader"
         minSdkVersion 24
         targetSdkVersion 37
-        versionCode 143
-        versionName "1.4.3"
+        versionCode 144
+        versionName "1.4.4"
     }
 
     compileOptions {
@@ -67,7 +67,7 @@ dependencies {
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-core'
     implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.activity:activity-compose:1.13.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'

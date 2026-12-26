@@ -186,7 +186,7 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
                     onImportOpmlClick = { showImportCategoryDialog.value = true },
                     onBackupClick = { backupManager.doBackup() },
                     onRestoreClick = {
-                        backupManager.startRestore() {
+                        backupManager.startRestore {
                             showRestoreDialogState.value = true
                         }
                     },
@@ -245,9 +245,9 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
         }
     }
 
-    fun doBackup() {
-        backupManager.doBackup()
-    }
+
+
+
 
     public override fun onDestroy() {
         if (BuildConfig.DEBUG) Log.d(tag, "onDestroy")

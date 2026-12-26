@@ -116,7 +116,11 @@ class SelectCategory : BaseActivity() {
                     onCategoryLongClick = { position -> onCategoryLongClick(position) },
                     onAddCategoryClick = { onAddCategoryClick() },
                     onLanguageClick = { selectLanguageDialog() },
-                    onDeleteCategories = { deleteSelectedCategories() }
+                    onDeleteCategories = { deleteSelectedCategories() },
+                    onItemCheckedChange = { position, checked ->
+                        val oldItem = categoryItemsState[position]
+                        categoryItemsState[position] = IconItem(oldItem.name, null, checked)
+                    }
                 )
 
                 if (showLanguageDialogState.value) {
@@ -418,7 +422,8 @@ fun SelectCategoryScreen(
     onCategoryLongClick: (Int) -> Unit,
     onAddCategoryClick: () -> Unit,
     onLanguageClick: () -> Unit,
-    onDeleteCategories: () -> Unit
+    onDeleteCategories: () -> Unit,
+    onItemCheckedChange: (Int, Boolean) -> Unit
 ) {
     val hasUserCategories = (categories.size > nativeCategoriesCount)
 
@@ -465,7 +470,7 @@ fun SelectCategoryScreen(
                     onCategoryClick = { onCategoryClick(index) },
                     onCategoryLongClick = { onCategoryLongClick(index) },
                     onCheckedChange = { newChecked ->
-                        item.isChecked = newChecked
+                        onItemCheckedChange(index, newChecked)
                     }
                 )
             }
@@ -490,7 +495,8 @@ fun SelectCategoryScreenPreviewLight() {
             onCategoryLongClick = {},
             onAddCategoryClick = {},
             onLanguageClick = {},
-            onDeleteCategories = {}
+            onDeleteCategories = {},
+            onItemCheckedChange = { _, _ -> }
         )
     }
 }
@@ -512,7 +518,8 @@ fun SelectCategoryScreenPreviewDark() {
             onCategoryLongClick = {},
             onAddCategoryClick = {},
             onLanguageClick = {},
-            onDeleteCategories = {}
+            onDeleteCategories = {},
+            onItemCheckedChange = { _, _ -> }
         )
     }
 }

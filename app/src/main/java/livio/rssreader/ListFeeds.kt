@@ -412,29 +412,27 @@ class ListFeeds : BaseActivity() {
     private fun moveCheckedFeedsTo(which: Int) {
         if (which != catIdx) {
             var nItems = 0
-            var j: Int = currentNativeFeeds?.size ?: 0
-            var i = j
+            val nativeSize = currentNativeFeeds?.size ?: 0
+            var i = nativeSize
             while (i < feedItemsState.size) {
                 val item = feedItemsState[i]
                 if (item.isChecked) {
-                    feedItemsState.removeAt(i)
-                    val feed = getFeed(j)
-                    if (which < FeedsDB.categories.size) feed[3] =
+                    val userIdx = i - nativeSize
+                    val feed = currentUserFeeds!![userIdx]
+                    val newCatId = if (which < FeedsDB.categories.size) {
                         FeedsDB.categories[which][2]
-                    else feed[3] =
-                        udb?.getUserCat(which - FeedsDB.categories.size)[2]
-                    updateFeed(feed)
+                    } else udb?.getUserCat(which - FeedsDB.categories.size)?.getOrNull(2)
+                    feed[3] = newCatId
+                    udb?.updateFeed(feed)
+                    currentUserFeeds!!.removeAt(userIdx)
+                    feedItemsState.removeAt(i)
                     nItems++
                 } else i++
-                j++
             }
-            if (nItems > 0) {
+            if (nItems > 0)
                 udb?.synctoFile(this)
-                refreshFeedItemsList()
-            }
-        } else {
-            recreate()
         }
+        refreshFeedItemsList()
     }
 
     public override fun onActivityResult(
