@@ -66,8 +66,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
-import com.google.android.material.snackbar.Snackbar
-import livio.rssreader.backend.BackupHintDialog
+import android.widget.Toast
 import livio.rssreader.backend.BackupManager
 import livio.rssreader.backend.CardContent
 import livio.rssreader.backend.RSSFeed
@@ -115,7 +114,6 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
     private val themeColorsState = mutableStateOf(IntArray(4) { android.graphics.Color.WHITE })
     private val topAppBarColorState = mutableStateOf<Color?>(null)
     private val showRestoreDialogState = mutableStateOf(false)
-    private val showBackupHintDialogState = mutableStateOf(false)
 
     @SuppressLint("NewApi")
     public override fun onCreate(savedInstanceState: Bundle?) {
@@ -188,7 +186,7 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
                     onImportOpmlClick = { showImportCategoryDialog.value = true },
                     onBackupClick = { backupManager.doBackup() },
                     onRestoreClick = {
-                        backupManager.startRestore(findViewById(android.R.id.content)) {
+                        backupManager.startRestore() {
                             showRestoreDialogState.value = true
                         }
                     },
@@ -237,12 +235,6 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
                             backupManager.restoreExternalFile()
                         },
                         onDismissRequest = { showRestoreDialogState.value = false }
-                    )
-                }
-                if (showBackupHintDialogState.value) {
-                    BackupHintDialog(
-                        onBackupClick = { backupManager.doBackup() },
-                        onDismissRequest = { showBackupHintDialogState.value = false }
                     )
                 }
             }
@@ -347,9 +339,6 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
             }
         }.start()
 
-        backupManager.suggestBackupIfNeeded {
-            showBackupHintDialogState.value = true
-        }
     }
 
     private fun renderFeed(feed: RSSFeed?) {
@@ -421,11 +410,7 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
         if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             backupManager.processRequestPermissionsResult(requestCode)
         } else {
-            Snackbar.make(
-                findViewById(android.R.id.content),
-                getString(R.string.msg_permission_denied),
-                Snackbar.LENGTH_SHORT
-            ).show()
+            Toast.makeText(this, getString(R.string.msg_permission_denied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -472,44 +457,44 @@ class RSSReader : BaseActivity(), OnAudioFocusChangeListener {
                     if (!isFinishing) {
                         var colorId = R.color.orange_primary
                         when (arg1) {
-                            DIALOG_RSS_ERROR_ID -> Snackbar.make(
-                                findViewById(android.R.id.content),
+                            DIALOG_RSS_ERROR_ID -> Toast.makeText(
+                                this@RSSReader,
                                 getString(R.string.msg_rss_error),
-                                Snackbar.LENGTH_LONG
+                                Toast.LENGTH_LONG
                             ).show()
 
-                            DIALOG_HTTP_ERROR_ID -> Snackbar.make(
-                                findViewById(android.R.id.content),
+                            DIALOG_HTTP_ERROR_ID -> Toast.makeText(
+                                this@RSSReader,
                                 getString(R.string.msg_http_error) + arg2,
-                                Snackbar.LENGTH_LONG
+                                Toast.LENGTH_LONG
                             ).show()
 
-                            DIALOG_BAD_ANSWER_ID -> Snackbar.make(
-                                findViewById(android.R.id.content),
+                            DIALOG_BAD_ANSWER_ID -> Toast.makeText(
+                                this@RSSReader,
                                 getString(R.string.msg_bad_answer) + arg2,
-                                Snackbar.LENGTH_LONG
+                                Toast.LENGTH_LONG
                             ).show()
 
                             DIALOG_CONN_ERROR_ID -> {
                                 colorId = R.color.purple_accent
-                                Snackbar.make(
-                                    findViewById(android.R.id.content),
+                                Toast.makeText(
+                                    this@RSSReader,
                                     getString(R.string.msg_connection_problem),
-                                    Snackbar.LENGTH_LONG
+                                    Toast.LENGTH_LONG
                                 ).show()
                             }
 
                             DIALOG_INTERRUPTED_ID -> {}
-                            DIALOG_MIMETYPE_ERROR_ID -> Snackbar.make(
-                                findViewById(android.R.id.content),
+                            DIALOG_MIMETYPE_ERROR_ID -> Toast.makeText(
+                                this@RSSReader,
                                 getString(R.string.msg_bad_mimetype),
-                                Snackbar.LENGTH_LONG
+                                Toast.LENGTH_LONG
                             ).show()
 
-                            else -> Snackbar.make(
-                                findViewById(android.R.id.content),
+                            else -> Toast.makeText(
+                                this@RSSReader,
                                 getString(R.string.msg_generic_problem),
-                                Snackbar.LENGTH_LONG
+                                Toast.LENGTH_LONG
                             ).show()
                         }
                         topAppBarColorState.value = Color(ContextCompat.getColor(this@RSSReader, colorId))

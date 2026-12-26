@@ -55,8 +55,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
+import android.widget.Toast
 import androidx.preference.PreferenceManager
-import com.google.android.material.snackbar.Snackbar
 import livio.rssreader.backend.FeedsDB
 import livio.rssreader.backend.IconItem
 import livio.rssreader.backend.UserDB
@@ -96,16 +96,7 @@ class SelectCategory : BaseActivity() {
         val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
         udb = UserDB.getInstance(this, prefs)
 
-        supportFragmentManager.setFragmentResultListener(
-            "category_key",
-            this
-        ) { _, bundle ->
-            val catArr = bundle.getStringArray("category")
-            if (catArr != null) {
-                udb?.updateCategory(catArr, this)
-                recreate()
-            }
-        }
+
 
         refreshCategoryList()
 
@@ -233,11 +224,7 @@ class SelectCategory : BaseActivity() {
             }
         }
         if (numDeleted == 0) {
-            Snackbar.make(
-                findViewById(android.R.id.content),
-                getString(R.string.msg_nothing_to_delete),
-                Snackbar.LENGTH_SHORT
-            ).show()
+            Toast.makeText(this, getString(R.string.msg_nothing_to_delete), Toast.LENGTH_SHORT).show()
         } else {
             udb?.synctoFile(this)
             refreshCategoryList()

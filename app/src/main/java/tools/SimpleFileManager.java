@@ -20,8 +20,6 @@ import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import android.widget.Toast;
 
-import com.google.android.material.snackbar.Snackbar;
-
 import java.io.BufferedOutputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -66,7 +64,7 @@ public final class SimpleFileManager {
                             resid = R.string.msg_export_ok;
                         else
                             resid = R.string.msg_cannot_write_file;
-                        Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(resid), Snackbar.LENGTH_SHORT).show();
+                        Toast.makeText(mActivity, mActivity.getString(resid), Toast.LENGTH_SHORT).show();
                     }
                 }
                 return true;
@@ -105,7 +103,7 @@ public final class SimpleFileManager {
                 Log.d(tag, "do_extended_readfile", e);
             }
         if (error != null)//nota che readFile() ritorna null quando il file è letto correttamente
-            Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(R.string.msg_cannot_read_file)+" ("+error+")", Snackbar.LENGTH_LONG).show();
+            Toast.makeText(mActivity, mActivity.getString(R.string.msg_cannot_read_file)+" ("+error+")", Toast.LENGTH_LONG).show();
     }
 
     /******************************************************************************

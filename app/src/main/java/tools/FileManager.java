@@ -33,8 +33,6 @@ import android.util.Base64;
 import android.util.Log;
 import android.widget.Toast;
 
-import com.google.android.material.snackbar.Snackbar;
-
 import org.json.JSONException;
 
 import java.io.BufferedInputStream;
@@ -136,7 +134,7 @@ public final class FileManager {
                             Log.w(tag, "REQUEST_CODE_WRITE_FILE", e);
                             resid = backupMode ? R.string.msg_cannot_write_backup : R.string.msg_cannot_write_file;
                         }
-                        Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(resid), Snackbar.LENGTH_SHORT).show();
+                        Toast.makeText(mActivity, mActivity.getString(resid), Toast.LENGTH_SHORT).show();
                     }
                 }
                 return true;
@@ -205,7 +203,7 @@ public final class FileManager {
 //                ReportBug.reportException(this, packageName + "-" + version, e);
                 resid = backupMode ? R.string.msg_cannot_write_backup : R.string.msg_cannot_write_file;
             }
-            Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(resid), Snackbar.LENGTH_SHORT).show();
+            Toast.makeText(mActivity, mActivity.getString(resid), Toast.LENGTH_SHORT).show();
             return;
         } else {
             if (mActivity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -251,7 +249,7 @@ public final class FileManager {
             }
         } else resid = R.string.msg_external_storage_notwritable;
 //        	Toast.makeText(this, mActivity.getString(resid), Toast.LENGTH_SHORT).show();
-        Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(resid), Snackbar.LENGTH_SHORT).show();
+        Toast.makeText(mActivity, mActivity.getString(resid), Toast.LENGTH_SHORT).show();
     }
 
 //do not use saveFile() for SDK >= 30, you must use createFileSAF() if SDK >= 30
@@ -356,7 +354,7 @@ public final class FileManager {
             Log.w(tag, "doExtendedBackup: NoSuchAlgorithmException", e);
             resid = backupMode ? R.string.msg_cannot_write_backup : R.string.msg_cannot_write_file;
         }
-        Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(resid), Snackbar.LENGTH_SHORT).show();
+        Toast.makeText(mActivity, mActivity.getString(resid), Toast.LENGTH_SHORT).show();
     }
 
     private List<ResolveInfo> getSendReceivers(PackageManager pm, String mimetype) {
@@ -401,11 +399,11 @@ public final class FileManager {
         } catch (android.content.ActivityNotFoundException ex) {
             debug_info = "do_readfile: activity not found";
 // fallback to local restore
-//                Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(R.string.msg_missing_file_manager), Snackbar.LENGTH_SHORT).show();
+//                Toast.makeText(mActivity, mActivity.getString(R.string.msg_missing_file_manager), Toast.LENGTH_SHORT).show();
         }
 //Il messaggio informativo per l'utente dovrebbe essere tipo: "Please install cloud application, e.g. Google Drive or similar"
-        Snackbar.make(mActivity.findViewById(android.R.id.content),
-                mActivity.getString(backupMode ? R.string.msg_missing_backup : R.string.msg_missing_file), Snackbar.LENGTH_SHORT).show();
+        Toast.makeText(mActivity,
+                mActivity.getString(backupMode ? R.string.msg_missing_backup : R.string.msg_missing_file), Toast.LENGTH_SHORT).show();
     }
 
 //do not use readLocalFile() for SDK >= 30, you must use openFileSAF() if SDK >= 30
@@ -449,7 +447,7 @@ public final class FileManager {
                         }
                     }
                 }
-                Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(backupMode ? R.string.msg_cannot_read_backup : R.string.msg_cannot_read_file)+" ("+error+")", Snackbar.LENGTH_LONG).show();
+                Toast.makeText(mActivity, mActivity.getString(backupMode ? R.string.msg_cannot_read_backup : R.string.msg_cannot_read_file)+" ("+error+")", Toast.LENGTH_LONG).show();
             }
             return;
         } else {
@@ -493,7 +491,7 @@ public final class FileManager {
                 Log.d(tag, "do_extended_readfile", e);
             }
         if (error != null)//nota che readFile() ritorna null quando il file è letto correttamente
-            Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(backupMode ? R.string.msg_cannot_read_backup : R.string.msg_cannot_read_file)+" ("+error+")", Snackbar.LENGTH_LONG).show();
+            Toast.makeText(mActivity, mActivity.getString(backupMode ? R.string.msg_cannot_read_backup : R.string.msg_cannot_read_file)+" ("+error+")", Toast.LENGTH_LONG).show();
     }
 
     private void execute_readfile(String filename) {
@@ -526,7 +524,7 @@ public final class FileManager {
                         }
                     }
                 }
-                Snackbar.make(mActivity.findViewById(android.R.id.content), error, Snackbar.LENGTH_LONG).show();
+                Toast.makeText(mActivity, error, Toast.LENGTH_LONG).show();
             }
         } else {
             openFileSAF(EXTENDED_BACKUP_MIMETYPE_ONEDRIVE, true);//use saf if external storage is not writable;  "application/*" is safer compared to backup_mimetype when performing file search
@@ -654,7 +652,7 @@ public final class FileManager {
         try {
             mActivity.startActivityForResult(intent, REQUEST_CODE_READ_FILE);
         } catch (ActivityNotFoundException e) {
-            Snackbar.make(mActivity.findViewById(android.R.id.content), mActivity.getString(R.string.msg_missing_file_manager), Snackbar.LENGTH_SHORT).show();
+            Toast.makeText(mActivity, mActivity.getString(R.string.msg_missing_file_manager), Toast.LENGTH_SHORT).show();
         }
     }
 

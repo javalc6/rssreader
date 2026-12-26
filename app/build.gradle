@@ -17,8 +17,8 @@ android {
         applicationId "livio.rssreader"
         minSdkVersion 24
         targetSdkVersion 37
-        versionCode 142
-        versionName "1.4.2"
+        versionCode 143
+        versionName "1.4.3"
     }
 
     compileOptions {
@@ -47,11 +47,9 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.8.0'
-    implementation 'androidx.appcompat:appcompat-resources:1.8.0'
-
     implementation 'androidx.cardview:cardview:1.0.0'
     implementation 'androidx.compose.material3:material3:1.5.0'
+    implementation 'androidx.compose.runtime:runtime:1.13.1'
     implementation 'androidx.compose.ui:ui:1.13.1'
     implementation 'androidx.core:core-ktx:1.19.1'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'

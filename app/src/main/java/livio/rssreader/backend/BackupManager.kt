@@ -1,11 +1,19 @@
 package livio.rssreader.backend
 
+import android.app.Dialog
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.util.Log
+import android.view.Gravity
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
+import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.appcompat.widget.PopupMenu
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,26 +26,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import livio.rssreader.BuildConfig
 import livio.rssreader.R
 import livio.rssreader.RSSReader
+import livio.rssreader.backend.UserDB
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import tools.FileHandler
 import tools.FileManager
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.nio.charset.StandardCharsets
 import java.util.Calendar
-import java.util.Date
 import java.util.Random
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 
 /*
-BackupManager: handles backup, restore, auto-recovery file and the "backup hint" dialog.
+BackupManager: handles backup, restore and auto-recovery file.
 
 Extracted from RSSReader. The class implements FileHandler, so it is the object
 that FileManager calls back to encode (backup) and decode (restore) the data file.
@@ -48,7 +55,7 @@ Usage from the activity:
   onDestroy()          -> backupManager.createAutoRecoveryIfNeeded()
   onResume()           -> backupManager.suggestBackupIfNeeded()
   menu backup          -> backupManager.doBackup()
-  menu restore         -> backupManager.startRestore(...)
+  menu restore         -> backupManager.startRestore(anchorView)
   onActivityResult()   -> backupManager.processActivityResult(...)
   onRequestPermissionsResult() -> backupManager.processRequestPermissionsResult(...)
 */
@@ -66,9 +73,34 @@ class BackupManager(
     private var createRecoveryFile = false
     private val randomBackupHint = Random()
 
-    /**
-     * Executes the backup by delegation to FileManager.
-     */
+    /**///////////////////////////////////////// */
+    // auto-recovery
+    /**///////////////////////////////////////// */
+
+    /** Evaluates whether the auto-recovery file is missing or too old. Call from onCreate(). */
+    fun checkAutoRecovery() {
+        createRecoveryFile = false
+        val owndir = activity.getExternalFilesDir(null)
+        if (owndir != null) {
+            val backupFile = File(owndir, BACKUP_FILENAME)
+            if (backupFile.exists()) {
+                val age = System.currentTimeMillis() - backupFile.lastModified()
+                if (age > AUTO_BACKUP_MAX_AGE)  // file is too old
+                    createRecoveryFile = true
+            } else createRecoveryFile = true
+        }
+    }
+
+    /** Writes the auto-recovery file if checkAutoRecovery() asked for it. Call from onDestroy(). */
+    fun createAutoRecoveryIfNeeded() {
+        if (createRecoveryFile)
+            fileManager.createAutoRecovery(BACKUP_FILENAME)
+    }
+
+    /**///////////////////////////////////////// */
+    // manual backup / restore
+    /**///////////////////////////////////////// */
+
     fun doBackup() {
         if ((Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) || !fileManager.createFileSAF(
                 EXTENDED_BACKUP_FILENAME
@@ -89,7 +121,7 @@ class BackupManager(
      * @param anchor view used to anchor the popup menu on Android 10 or earlier
      * @param onShowRestoreDialog callback invoked when the restore dialog needs to be shown
      */
-    fun startRestore(anchor: View, onShowRestoreDialog: () -> Unit) {
+    fun startRestore(onShowRestoreDialog: () -> Unit) {
         //scopedstorage (Unfortunately in Android 11 it is not possible to safely use filename2uri_downloads_Q(), so we use SAF for the restore anyway, as in the case of external storage
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
             fileManager.openFileSAF(
@@ -120,25 +152,6 @@ class BackupManager(
         fileManager.processRequestPermissionsResult(requestCode)
 
     /**///////////////////////////////////////// */
-    // backup hint
-    /**///////////////////////////////////////// */
-
-    /** Randomly suggests the user to do a backup, if never done before. Call from onResume(). */
-    fun suggestBackupIfNeeded(onSuggestBackup: () -> Unit) {
-        if (randomBackupHint.nextInt(20) != 0) return
-        if (prefs.getLong(PREF_BACKUP_TIME, -1) != -1L) return //backup already performed
-
-        // Check if user feeds exist via prefs or UserDB
-        if (prefs.getString(PREF_BACKUP_FEEDS, null) == null && prefs.all.isEmpty()) return
-
-        if (prefs.getLong(PREF_BACKUP_DIALOG, -1) != -1L) return //hint already shown once
-        prefs.edit {
-            putLong(PREF_BACKUP_DIALOG, System.currentTimeMillis())
-        }
-        onSuggestBackup()
-    }
-
-    /**///////////////////////////////////////// */
     // FileHandler implementation
     /**///////////////////////////////////////// */
 
@@ -148,149 +161,141 @@ class BackupManager(
 
     @Throws(JSONException::class)
     override fun encodeFile(): String {
-// write origin of backup in preferences		
+// write origin of backup in preferences
         val editor = prefs.edit()
         val c = Calendar.getInstance()
         val timestamp = c.timeInMillis
-        val formattedDate = Date(timestamp).toString()
-        val backupDevice = Build.MANUFACTURER + " " + Build.MODEL
-        editor.putString(PREF_BACKUP_DATE, formattedDate)
         editor.putLong(PREF_BACKUP_TIME, timestamp)
-        editor.putString(PREF_BACKUP_DEVICE, backupDevice)
-
-        val fileJson = JSONObject()
-        fileJson.put("app_name", activity.getString(R.string.app_name))
-        fileJson.put("app_version", BuildConfig.VERSION_NAME)
-        fileJson.put("timestamp", timestamp)
-        fileJson.put("date", formattedDate)
-        fileJson.put("device", backupDevice)
-
-        val feedsStr = prefs.getString(PREF_BACKUP_FEEDS, "[]")
-        val catsStr = prefs.getString(PREF_BACKUP_CATEGORIES, "[]")
-        val feedsArray = JSONArray(feedsStr ?: "[]")
-        val catsArray = JSONArray(catsStr ?: "[]")
-
-        fileJson.put("feeds", feedsArray)
-        fileJson.put("categories", catsArray)
+        editor.putString(PREF_BACKUP_ORIGIN, "encodeBackup")
         editor.apply()
-
-        createRecoveryFile = false //backup correctly written, do not create recovery file
-        return fileJson.toString()
+        // common part
+        val obj = JSONObject()
+        obj.put("version", 1) // version 1 of backup file format
+        obj.put("name", BuildConfig.APPLICATION_ID) // package name
+        obj.put("timestamp", timestamp) // backup timestamp in milliseconds
+        // userfeeds part
+        val ft = UserDB.getInstance(activity, prefs)
+        obj.put("userfeeds", JSONArray(ft.userFeeds))
+        // usercats part
+        obj.put("usercats", JSONArray(ft.userCats))
+        // deletednativefeeds part
+        obj.put("deletednativefeeds", JSONArray(ft.deletedNativeFeeds))
+        // prefs part
+        val pref = prefs.all
+        val jprefs = JSONObject()
+        if (pref != null) {
+            for ((key, value) in pref) if ((key != "config_date") && (key != RSSReader.PREF_CLIENT_VERSION) &&
+                (value is String || value is Boolean
+                        || value is Int || value is Long)
+            ) jprefs.put(key, value)
+            obj.put("prefs", jprefs)
+        }
+        return obj.toString()
     }
+
 
     @Throws(JSONException::class)
     override fun decodeFile(content: String): Boolean {
-        createRecoveryFile = true //start recovery mode
-
-        val fileJson = JSONObject(content)
-        val editor = prefs.edit()
-        editor.putString(PREF_BACKUP_DATE, fileJson.optString("date", ""))
-        editor.putLong(PREF_BACKUP_TIME, fileJson.optLong("timestamp", -1))
-        editor.putString(PREF_BACKUP_DEVICE, fileJson.optString("device", ""))
-
-        val feeds: JSONArray? = fileJson.optJSONArray("feeds")
-        if (feeds != null) {
-            editor.putString(PREF_BACKUP_FEEDS, feeds.toString())
-        }
-        val categories: JSONArray? = fileJson.optJSONArray("categories")
-        if (categories != null) {
-            editor.putString(PREF_BACKUP_CATEGORIES, categories.toString())
-        }
-        editor.apply()
-
-        createAutoRecoveryFile()
-        createRecoveryFile = false
-
-        onRestoreCompleted()
-        return true
-    }
-
-    /**///////////////////////////////////////// */
-    // Auto Recovery management
-    /**///////////////////////////////////////// */
-
-    fun checkAutoRecovery() {
-        val recoveryFile = getRecoveryFile()
-        if (recoveryFile != null && recoveryFile.exists()) {
-            try {
-                val fis = FileInputStream(recoveryFile)
-                val data = ByteArray(recoveryFile.length().toInt())
-                fis.read(data)
-                fis.close()
-                val content = String(data, StandardCharsets.UTF_8)
-                val fileJson = JSONObject(content)
-                val editor = prefs.edit()
-                val feeds: JSONArray? = fileJson.optJSONArray("feeds")
-                if (feeds != null) {
-                    editor.putString(PREF_BACKUP_FEEDS, feeds.toString())
-                }
-                val categories: JSONArray? = fileJson.optJSONArray("categories")
-                if (categories != null) {
-                    editor.putString(PREF_BACKUP_CATEGORIES, categories.toString())
-                }
-                editor.apply()
-
-                if (recoveryFile.delete()) {
-                    Log.d(TAG, "Auto-recovery file processed and deleted.")
-                }
-			} catch (_: OutOfMemoryError) {//out of memory guard
-				System.gc()
-                Log.e(TAG, "OutOfMemoryError processing auto-recovery file")
-			} catch (e: Exception) {
-                Log.e(TAG, "Error processing auto-recovery file: $e")
+        val obj = JSONObject(content)
+        val version = obj.optLong("version")
+        val name = obj.optString("name")
+        val timestamp = obj.optLong("timestamp")
+        //		Log.w(tag, "decodeBackup:  " + version);
+        if (name != BuildConfig.APPLICATION_ID) return false
+        // userfeeds part
+        val juserfeeds = obj.optJSONArray("userfeeds")
+        //        Log.w(tag, "decodeBackup:juserfeeds  " + juserfeeds);
+        val listUserFeeds = ArrayList<Array<String?>?>()
+        if (juserfeeds != null) {
+            for (i in 0..<juserfeeds.length()) {
+                val feed = juserfeeds.getJSONArray(i)
+                if (feed.length() == UserDB.FEED_SIZE) {
+                    val aFeed = arrayOfNulls<String>(UserDB.FEED_SIZE)
+                    for (j in 0..<UserDB.FEED_SIZE) {
+                        aFeed[j] = feed.getString(j)
+                    }
+                    listUserFeeds.add(aFeed)
+                } else Log.e(TAG, "decodeBackup: incorrect number of elements in $feed")
             }
         }
-    }
-
-    fun createAutoRecoveryIfNeeded() {
-        if (createRecoveryFile) {
-            createAutoRecoveryFile()
+        // usercats part
+        val jusercats = obj.optJSONArray("usercats")
+        //        Log.w(tag, "decodeBackup:jusercats  " + jusercats);
+        val listUserCats = ArrayList<Array<String?>?>()
+        if (jusercats != null) {
+            for (i in 0..<jusercats.length()) {
+                val cat = jusercats.getJSONArray(i)
+                if (cat.length() == UserDB.CAT_SIZE) {
+                    val aCat = arrayOfNulls<String>(UserDB.CAT_SIZE)
+                    for (j in 0..<UserDB.CAT_SIZE) {
+                        aCat[j] = cat.getString(j)
+                    }
+                    listUserCats.add(aCat)
+                } else Log.e(TAG, "decodeBackup: incorrect number of elements in $cat")
+            }
         }
-    }
-
-    private fun createAutoRecoveryFile() {
-        val recoveryFile = getRecoveryFile() ?: return
-        val fileJson = JSONObject()
-        try {
-            val feedsStr = prefs.getString(PREF_BACKUP_FEEDS, "[]")
-            val catsStr = prefs.getString(PREF_BACKUP_CATEGORIES, "[]")
-            fileJson.put("feeds", JSONArray(feedsStr ?: "[]"))
-            fileJson.put("categories", JSONArray(catsStr ?: "[]"))
-
-            val fileJsonString = fileJson.toString()
-            val fos = FileOutputStream(recoveryFile)
-            fos.write(fileJsonString.toByteArray(StandardCharsets.UTF_8))
-            fos.close()
-            Log.d(TAG, "Auto-recovery file created successfully.")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error writing auto-recovery file: $e")
+        // deletednativefeeds part
+        val jdeletednativefeeds = obj.optJSONArray("deletednativefeeds")
+        Log.w(TAG, "decodeBackup:jdeletednativefeeds  $jdeletednativefeeds")
+        val deletedNativeFeeds = HashSet<String?>()
+        if (jdeletednativefeeds != null) {
+            for (i in 0..<jdeletednativefeeds.length()) deletedNativeFeeds.add(
+                jdeletednativefeeds.getString(
+                    i
+                )
+            )
         }
-    }
-
-    private fun getRecoveryFile(): File? {
-        val storageDir: File? = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-        if (storageDir == null) {
-            Log.e(TAG, "External storage Directory Downloads not available")
-            return null
+        //sync to file if needed
+        if (listUserFeeds.size + listUserCats.size + deletedNativeFeeds.size > 0) {
+            val ft = UserDB.getInstance(
+                activity,
+                prefs,
+                listUserFeeds,
+                listUserCats,
+                deletedNativeFeeds
+            ) //create feedstree with restored user feeds
+            ft.synctoFile(activity) //write restored user feeds to file
         }
-        return File(storageDir, RECOVERY_FILENAME)
+
+        // prefs part
+        val jprefs = obj.optJSONObject("prefs")
+        //		Log.w(tag, "decodeBackup:jprefs  " + jprefs);
+        if (jprefs != null) {
+            prefs.edit {
+                val pref = jprefs.keys()
+                while (pref.hasNext()) {
+                    val mPref = pref.next()
+                    val tPref = jprefs.get(mPref)
+                    // String, Boolean, Long
+                    if (tPref is Boolean) {
+                        putBoolean(mPref, tPref)
+                    } else if (tPref is String) {
+                        putString(mPref, tPref)
+                    } else if (tPref is Int) {
+                        putInt(mPref, tPref)
+                    } else if (tPref is Long) {
+                        putLong(mPref, tPref)
+                    } else Log.w(TAG, "decodeBackup, unexpected pref: $mPref")
+                }
+            }
+            onRestoreCompleted() // the activity recreates itself to apply restored preferences
+        }
+        return true
     }
 
     companion object {
         private const val TAG = "BackupManager"
 
-        const val BACKUP_FILENAME = "pRSSReader.rss"
-        const val EXTENDED_BACKUP_FILENAME = "pRSSReader.rss.txt"
-        const val RECOVERY_FILENAME = "pRSSReader.recovery.txt"
-        const val APP_FOLDER = "pRSSReader"
+        val APP_FOLDER: String? =
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) "livio" + File.separator + "rssreader" else Environment.DIRECTORY_DOWNLOADS
 
-        const val PREF_BACKUP_DATE = "backup_date"
-        const val PREF_BACKUP_TIME = "backup_time"
-        const val PREF_BACKUP_DEVICE = "backup_device"
-        const val PREF_BACKUP_FEEDS = "backup_feeds"
-        const val PREF_BACKUP_CATEGORIES = "backup_categories"
+        private const val EXTENDED_BACKUP_FILENAME = "rssreader.backup"
+        private const val BACKUP_FILENAME = "backup.z"
 
-        private const val PREF_BACKUP_DIALOG = "backup_dialog"
+        private const val PREF_BACKUP_TIME = "backup_time" // backup date
+        private const val PREF_BACKUP_ORIGIN = "backup_origin" // backup origin
+
+        private const val AUTO_BACKUP_MAX_AGE = 7L * 24L * 3600L * 1000L // 7 days
     }
 }
 
@@ -300,11 +305,10 @@ fun RestoreDialog(
     onExternalStorageClick: () -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = {
-            Text(text = context.getString(R.string.restore))
+            Text(text = stringResource(R.string.restore))
         },
         text = {
             Column(
@@ -315,7 +319,7 @@ fun RestoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = context.getString(R.string.local_storage),
+                        text = stringResource(R.string.local_storage),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -326,7 +330,7 @@ fun RestoreDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = context.getString(R.string.ext_storage),
+                        text = stringResource(R.string.ext_storage),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -336,37 +340,7 @@ fun RestoreDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismissRequest) {
-                Text(text = context.getString(android.R.string.cancel))
-            }
-        }
-    )
-}
-
-@Composable
-fun BackupHintDialog(
-    onBackupClick: () -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        text = {
-            Text(
-                text = context.getString(R.string.backup_hint),
-                style = MaterialTheme.typography.bodyLarge
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onBackupClick()
-                onDismissRequest()
-            }) {
-                Text(context.getString(R.string.backup))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(context.getString(android.R.string.cancel))
+                Text(text = stringResource(android.R.string.cancel))
             }
         }
     )
